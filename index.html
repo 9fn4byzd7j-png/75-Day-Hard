@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="75 Hard">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<title>75 Hard</title>
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --muted: #8c8c8c;
+    --line: #262626;
+    --card: #0f0f0f;
+    --accent: #ff5a1f;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 32px);
+  }
+  .hidden { display: none !important; }
+
+  /* Top bar */
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: .08em; font-size: 15px; }
+  .brand span { color: var(--accent); }
+  .navbtns { display: flex; gap: 8px; }
+  .pill {
+    background: none; border: 1.5px solid var(--line); border-radius: 999px;
+    padding: 8px 14px; font-size: 14px; font-weight: 700;
+  }
+  .pill:active { background: #1a1a1a; }
+
+  /* Hero */
+  .hero { margin-bottom: 20px; }
+  .daynum { font-size: 56px; font-weight: 900; line-height: 1; letter-spacing: -.02em; }
+  .daynum small { font-size: 24px; color: var(--muted); font-weight: 800; letter-spacing: 0; }
+  .left { margin-top: 8px; font-size: 18px; font-weight: 700; color: var(--accent); }
+  .bar { height: 8px; background: #1c1c1c; border-radius: 99px; overflow: hidden; margin-top: 14px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .3s ease; }
+
+  /* Done banner */
+  .banner {
+    background: var(--accent); color: #000; border-radius: 16px;
+    padding: 16px 18px; margin-bottom: 16px; font-weight: 900; font-size: 22px;
+  }
+  .banner div { font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+  /* Tasks */
+  .tasks { display: flex; flex-direction: column; gap: 10px; }
+  .task {
+    display: flex; align-items: center; gap: 16px; width: 100%;
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 16px;
+    padding: 16px; text-align: left;
+  }
+  button.task:active { background: #181818; }
+  .box {
+    flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px;
+    border: 2.5px solid #555; display: grid; place-items: center; transition: all .15s;
+  }
+  .box svg { width: 24px; height: 24px; opacity: 0; transition: opacity .15s; }
+  .task.on .box { background: var(--accent); border-color: var(--accent); }
+  .task.on .box svg { opacity: 1; }
+  .t-title { font-size: 18px; font-weight: 800; line-height: 1.2; }
+  .t-sub { font-size: 14px; color: var(--muted); margin-top: 3px; }
+  .task.on .t-title { color: #9a9a9a; text-decoration: line-through; text-decoration-thickness: 2px; }
+
+  /* Water */
+  .water { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .water .task { border: none; border-radius: 0; background: none; }
+  .wbody { padding: 0 16px 16px; }
+  .wcount { font-size: 26px; font-weight: 900; }
+  .wcount span { font-size: 16px; color: var(--muted); font-weight: 700; }
+  .wbody .bar { margin: 8px 0 14px; height: 12px; }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .qbtn {
+    background: #1c1c1c; border: none; border-radius: 12px; padding: 14px 0;
+    font-size: 17px; font-weight: 800;
+  }
+  .qbtn:active { background: var(--accent); color: #000; }
+  .custom { display: flex; gap: 8px; margin-top: 8px; }
+  .custom input {
+    flex: 1; min-width: 0; background: #1c1c1c; border: 1.5px solid transparent; border-radius: 12px;
+    color: var(--fg); font-size: 17px; padding: 12px 14px; font-weight: 700;
+  }
+  .custom input:focus { outline: none; border-color: var(--accent); }
+  .btn {
+    border: none; border-radius: 12px; padding: 12px 18px; font-size: 17px; font-weight: 800;
+    background: var(--fg); color: #000;
+  }
+  .btn:active { opacity: .7; }
+  .btn.accent { background: var(--accent); color: #000; }
+  .btn.ghost { background: none; color: var(--fg); border: 1.5px solid var(--line); }
+  .btn.danger { background: none; color: #ff453a; border: 1.5px solid #4a1714; }
+  .btn.block { width: 100%; padding: 16px; }
+  .undo { margin-top: 8px; width: 100%; }
+  .btn:disabled { opacity: .35; }
+
+  /* Message card */
+  .note {
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 16px;
+    padding: 20px; font-size: 17px; line-height: 1.45;
+  }
+
+  /* Panels (setup / settings / history) */
+  h2 { font-size: 30px; font-weight: 900; margin: 6px 0 6px; letter-spacing: -.01em; }
+  .lead { color: var(--muted); font-size: 16px; line-height: 1.45; margin: 0 0 20px; }
+  label.field { display: block; font-size: 14px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+  input[type=date] {
+    width: 100%; background: #1c1c1c; color: var(--fg); border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 14px; font-size: 18px; font-weight: 700; margin-bottom: 14px;
+    -webkit-appearance: none; appearance: none; min-height: 54px; display: block;
+  }
+  .section { margin-top: 28px; padding-top: 20px; border-top: 1.5px solid var(--line); }
+  .saved { color: var(--accent); font-weight: 700; font-size: 15px; margin-top: 10px; min-height: 20px; }
+
+  /* History */
+  .stats { display: flex; gap: 10px; margin-bottom: 18px; }
+  .stat { flex: 1; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; }
+  .stat b { display: block; font-size: 26px; font-weight: 900; }
+  .stat span { font-size: 13px; color: var(--muted); font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .cell {
+    aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center;
+    font-size: 13px; font-weight: 800; background: #141414; color: #444; border: 1.5px solid transparent; padding: 0;
+  }
+  .cell.done { background: var(--accent); color: #000; }
+  .cell.missed { background: #141414; color: #9a9a9a; border-color: #3a3a3a; }
+  .cell.today { border-color: var(--fg); color: var(--fg); }
+  .cell.today.done { color: #000; }
+  .cell.sel { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .detail { margin-top: 16px; min-height: 22px; font-size: 15px; line-height: 1.45; }
+  .detail b { color: var(--fg); }
+  .detail .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SETUP (first open) -->
+  <section id="setup" class="hidden">
+    <div class="topbar"><div class="brand">75 <span>HARD</span></div></div>
+    <h2>Let's go.</h2>
+    <p class="lead">When does (or did) your challenge start? You only need to enter this once. You can change it later in Settings.</p>
+    <label class="field" for="setupDate">Start date</label>
+    <input type="date" id="setupDate">
+    <button class="btn accent block" id="setupGo">Start challenge</button>
+  </section>
+
+  <!-- MAIN -->
+  <section id="main" class="hidden">
+    <div class="topbar">
+      <div class="brand">75 <span>HARD</span></div>
+      <div class="navbtns">
+        <button class="pill" id="toHistory">History</button>
+        <button class="pill" id="toSettings">Settings</button>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="daynum" id="dayLabel"></div>
+      <div class="left" id="leftLabel"></div>
+      <div class="bar"><i id="challengeBar"></i></div>
+    </div>
+
+    <div class="banner hidden" id="banner"></div>
+    <div class="note hidden" id="note"></div>
+
+    <div class="tasks" id="tasks"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="history" class="hidden">
+    <div class="topbar">
+      <div class="brand">75 <span>HARD</span></div>
+      <button class="pill" data-back>Done</button>
+    </div>
+    <h2>History</h2>
+    <div class="stats">
+      <div class="stat"><b id="statDone">0</b><span>days completed</span></div>
+      <div class="stat"><b id="statMissed">0</b><span>days missed</span></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>Complete</span>
+      <span><i style="background:#141414;border:1.5px solid #3a3a3a"></i>Missed</span>
+      <span><i style="border:1.5px solid #fff"></i>Today</span>
+    </div>
+    <div class="detail" id="detail"><span class="muted">Tap a day to see what you did.</span></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="hidden">
+    <div class="topbar">
+      <div class="brand">75 <span>HARD</span></div>
+      <button class="pill" data-back>Done</button>
+    </div>
+    <h2>Settings</h2>
+    <label class="field" for="startDate">Start date</label>
+    <input type="date" id="startDate">
+    <button class="btn block" id="saveStart">Save start date</button>
+    <div class="saved" id="savedMsg"></div>
+
+    <div class="section">
+      <p class="lead">Messed up? Restarting sets today as Day 1 and clears your history.</p>
+      <button class="btn danger block" id="restart">Restart challenge</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  var TOTAL = 75, GOAL = 128;
+  var KEY_START = 'h75.start', KEY_DAYS = 'h75.days';
+  var TASKS = [
+    { id: 'w1',    title: 'Workout 1',               sub: '45 minutes' },
+    { id: 'w2',    title: 'Workout 2',               sub: '45 minutes, outdoors' },
+    { id: 'diet',  title: 'Follow the diet',         sub: 'No cheat meals or alcohol' },
+    { id: 'water', title: 'Drink 1 gallon of water', sub: '128 oz', water: true },
+    { id: 'read',  title: 'Read 10 pages',           sub: 'Nonfiction' },
+    { id: 'photo', title: 'Take a progress photo',   sub: 'Every day' }
+  ];
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  // ---------- storage ----------
+  function load(k, def) { try { var v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var start = load(KEY_START, null);
+  var days = load(KEY_DAYS, {}) || {};
+
+  // ---------- dates (local time, YYYY-MM-DD) ----------
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function parse(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function diff(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
+  function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function today() { return ymd(new Date()); }
+  function pretty(s) { return parse(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function dayNumber() { return diff(start, today()) + 1; }
+
+  // ---------- day records ----------
+  function rec(date) { return days[date] || { tasks: {}, water: 0, log: [] }; }
+  function isDone(r, id) { return id === 'water' ? r.water >= GOAL : !!r.tasks[id]; }
+  function complete(r) { return TASKS.every(function (t) { return isDone(r, t.id); }); }
+  function update(fn) {
+    var d = today(), r = rec(d);
+    fn(r);
+    days[d] = r;
+    save(KEY_DAYS, days);
+    renderMain();
+  }
+  function fmt(n) { return String(Math.round(n * 10) / 10); }
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- views ----------
+  function show(view) {
+    ['setup', 'main', 'history', 'settings'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
+    window.scrollTo(0, 0);
+    if (view === 'main') renderMain();
+    if (view === 'history') renderHistory();
+    if (view === 'settings') { $('startDate').value = start; $('savedMsg').textContent = ''; }
+  }
+
+  // ---------- build checklist once ----------
+  function buildTasks() {
+    var html = '';
+    TASKS.forEach(function (t, i) {
+      var inner = '<div class="box">' + CHECK + '</div><div><div class="t-title">' + (i + 1) + '. ' + t.title + '</div><div class="t-sub">' + t.sub + '</div></div>';
+      if (t.water) {
+        html += '<div class="water">' +
+          '<div class="task" id="task-water" role="checkbox" aria-checked="false">' + inner + '</div>' +
+          '<div class="wbody">' +
+            '<div class="wcount" id="wcount"></div>' +
+            '<div class="bar"><i id="wbar"></i></div>' +
+            '<div class="quick">' + [8, 12, 16, 24].map(function (oz) { return '<button class="qbtn" data-oz="' + oz + '">+' + oz + '</button>'; }).join('') + '</div>' +
+            '<div class="custom"><input id="wcustom" type="number" inputmode="decimal" min="0" step="any" placeholder="Other amount (oz)"><button class="btn" id="wadd">Add</button></div>' +
+            '<button class="btn ghost undo" id="wundo">Undo last</button>' +
+          '</div></div>';
+      } else {
+        html += '<button class="task" id="task-' + t.id + '" data-id="' + t.id + '" role="checkbox" aria-checked="false">' + inner + '</button>';
+      }
+    });
+    $('tasks').innerHTML = html;
+
+    $('tasks').addEventListener('click', function (e) {
+      var q = e.target.closest('.qbtn');
+      if (q) { addWater(Number(q.dataset.oz)); return; }
+      var b = e.target.closest('button.task');
+      if (b) update(function (r) { r.tasks[b.dataset.id] = !r.tasks[b.dataset.id]; });
+    });
+    $('wadd').addEventListener('click', addCustom);
+    $('wcustom').addEventListener('keydown', function (e) { if (e.key === 'Enter') addCustom(); });
+    $('wundo').addEventListener('click', function () {
+      update(function (r) { if (r.log.length) r.water = Math.max(0, Math.round((r.water - r.log.pop()) * 10) / 10); });
+    });
+  }
+  function addWater(oz) {
+    if (!(oz > 0) || oz > 1000) return;
+    update(function (r) { r.water = Math.round((r.water + oz) * 10) / 10; r.log.push(oz); });
+  }
+  function addCustom() {
+    var inp = $('wcustom'), v = parseFloat(inp.value);
+    if (v > 0) { addWater(v); inp.value = ''; inp.blur(); }
+  }
+
+  // ---------- render main ----------
+  var shownDay = null;
+  function renderMain() {
+    var n = dayNumber();
+    shownDay = today();
+    var active = n >= 1 && n <= TOTAL;
+    var note = $('note');
+
+    if (n < 1) {
+      var until = 1 - n;
+      $('dayLabel').innerHTML = 'Day 0 <small>of 75</small>';
+      $('leftLabel').textContent = 'Starts in ' + until + (until === 1 ? ' day' : ' days');
+      note.innerHTML = 'Your challenge starts on <b>' + pretty(start) + '</b>. Your checklist will appear here that morning.';
+    } else if (n > TOTAL) {
+      var doneCount = 0;
+      for (var i = 0; i < TOTAL; i++) if (complete(rec(addDays(start, i)))) doneCount++;
+      $('dayLabel').innerHTML = '75 <small>of 75</small>';
+      $('leftLabel').textContent = 'Challenge finished';
+      note.innerHTML = '<b>You made it to the end.</b><br>' + doneCount + ' of 75 days fully completed. Tap Settings to restart for another round.';
+    } else {
+      var left = TOTAL - n;
+      $('dayLabel').innerHTML = 'Day ' + n + ' <small>of 75</small>';
+      $('leftLabel').textContent = left === 0 ? 'Final day. Finish strong.' : left + (left === 1 ? ' day left' : ' days left');
+    }
+    $('challengeBar').style.width = Math.max(0, Math.min(1, n / TOTAL)) * 100 + '%';
+    note.classList.toggle('hidden', active);
+    $('tasks').classList.toggle('hidden', !active);
+
+    var r = rec(today());
+    TASKS.forEach(function (t) {
+      var el = $('task-' + t.id), on = isDone(r, t.id);
+      el.classList.toggle('on', on);
+      el.setAttribute('aria-checked', on);
+    });
+    $('wcount').innerHTML = fmt(r.water) + ' <span>of ' + GOAL + ' oz</span>';
+    $('wbar').style.width = Math.min(1, r.water / GOAL) * 100 + '%';
+    $('wundo').disabled = !r.log.length;
+
+    var banner = $('banner');
+    var allDone = active && complete(r);
+    banner.classList.toggle('hidden', !allDone);
+    if (allDone) banner.innerHTML = 'Day ' + n + ' complete' + '<div>' + (n === TOTAL ? 'That\'s all 75. You did it.' : 'Every task done. See you tomorrow.') + '</div>';
+  }
+
+  // ---------- history ----------
+  var selected = null;
+  function renderHistory() {
+    var t = today(), html = '', done = 0, missed = 0;
+    for (var i = 0; i < TOTAL; i++) {
+      var d = addDays(start, i), r = rec(d), c = complete(r), cls = 'cell';
+      if (d > t) cls += '';
+      else if (d === t) { cls += ' today' + (c ? ' done' : ''); if (c) done++; }
+      else if (c) { cls += ' done'; done++; }
+      else { cls += ' missed'; missed++; }
+      if (d === selected) cls += ' sel';
+      html += '<button class="' + cls + '" data-date="' + d + '" data-n="' + (i + 1) + '">' + (i + 1) + '</button>';
+    }
+    $('grid').innerHTML = html;
+    $('statDone').textContent = done;
+    $('statMissed').textContent = missed;
+  }
+  $('grid').addEventListener('click', function (e) {
+    var c = e.target.closest('.cell'); if (!c) return;
+    selected = c.dataset.date;
+    renderHistory();
+    var d = selected, r = rec(d), head = '<b>Day ' + c.dataset.n + '</b> <span class="muted">· ' + pretty(d) + '</span><br>';
+    if (d > today()) { $('detail').innerHTML = head + '<span class="muted">Not here yet.</span>'; return; }
+    if (complete(r)) { $('detail').innerHTML = head + 'All 6 tasks complete. Water: ' + fmt(r.water) + ' oz.'; return; }
+    var miss = TASKS.filter(function (t) { return !isDone(r, t.id); }).map(function (t) { return t.title; });
+    $('detail').innerHTML = head + (d === today() ? 'Still to do: ' : 'Missed: ') + miss.join(', ') + '. <span class="muted">Water: ' + fmt(r.water) + ' oz.</span>';
+  });
+
+  // ---------- setup / settings ----------
+  $('setupDate').value = today();
+  $('setupGo').addEventListener('click', function () {
+    var v = $('setupDate').value; if (!v) return;
+    start = v; save(KEY_START, start); show('main');
+  });
+  $('toHistory').addEventListener('click', function () { selected = null; $('detail').innerHTML = '<span class="muted">Tap a day to see what you did.</span>'; show('history'); });
+  $('toSettings').addEventListener('click', function () { show('settings'); });
+  document.querySelectorAll('[data-back]').forEach(function (b) { b.addEventListener('click', function () { show('main'); }); });
+  $('saveStart').addEventListener('click', function () {
+    var v = $('startDate').value; if (!v) return;
+    start = v; save(KEY_START, start);
+    $('savedMsg').textContent = 'Saved. Today is ' + (dayNumber() >= 1 ? 'Day ' + dayNumber() + '.' : 'before your start date.');
+  });
+  $('restart').addEventListener('click', function () {
+    if (!confirm('Restart the challenge?\n\nToday becomes Day 1 and all your history is cleared. This can\'t be undone.')) return;
+    start = today(); days = {};
+    save(KEY_START, start); save(KEY_DAYS, days);
+    show('main');
+  });
+
+  // ---------- new day while the app is open ----------
+  function checkDay() { if (start && shownDay && shownDay !== today() && !$('main').classList.contains('hidden')) renderMain(); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDay(); });
+  window.addEventListener('pageshow', checkDay);
+  setInterval(checkDay, 30000);
+
+  buildTasks();
+  show(start ? 'main' : 'setup');
+})();
+</script>
+</body>
+</html>
