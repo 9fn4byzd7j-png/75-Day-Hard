@@ -153,6 +153,20 @@
   .detail { margin-top: 16px; min-height: 22px; font-size: 15px; line-height: 1.45; }
   .detail b { color: var(--fg); }
   .detail .muted { color: var(--muted); }
+  .dstatus { font-size: 13px; font-weight: 800; color: var(--muted); margin-left: 6px; }
+  .dstatus.ok { color: var(--accent); }
+  .dlist { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .dtask {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 12px;
+    padding: 12px; font-size: 16px; font-weight: 700; text-align: left;
+  }
+  .dtask:active { background: #181818; }
+  .dtask .box { width: 30px; height: 30px; border-radius: 8px; }
+  .dtask .box svg { width: 18px; height: 18px; }
+  .dtask.on .box { background: var(--accent); border-color: var(--accent); }
+  .dtask.on .box svg { opacity: 1; }
+  .dhint { font-size: 13px; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -207,7 +221,7 @@
       <span><i style="background:#141414;border:1.5px solid #3a3a3a"></i>Missed</span>
       <span><i style="border:1.5px solid #fff"></i>Today</span>
     </div>
-    <div class="detail" id="detail"><span class="muted">Tap a day to see what you did.</span></div>
+    <div class="detail" id="detail"></div>
   </section>
 
   <!-- SETTINGS -->
@@ -391,11 +405,40 @@
     var c = e.target.closest('.cell'); if (!c) return;
     selected = c.dataset.date;
     renderHistory();
-    var d = selected, r = rec(d), head = '<b>Day ' + c.dataset.n + '</b> <span class="muted">· ' + pretty(d) + '</span><br>';
-    if (d > today()) { $('detail').innerHTML = head + '<span class="muted">Not here yet.</span>'; return; }
-    if (complete(r)) { $('detail').innerHTML = head + 'All 6 tasks complete. Water: ' + fmt(r.water) + ' oz.'; return; }
-    var miss = TASKS.filter(function (t) { return !isDone(r, t.id); }).map(function (t) { return t.title; });
-    $('detail').innerHTML = head + (d === today() ? 'Still to do: ' : 'Missed: ') + miss.join(', ') + '. <span class="muted">Water: ' + fmt(r.water) + ' oz.</span>';
+    renderDetail();
+  });
+
+  // Selected day: view and edit its tasks (past days and today)
+  function renderDetail() {
+    var el = $('detail');
+    if (!selected) { el.innerHTML = '<span class="muted">Tap a day to see or edit it.</span>'; return; }
+    var d = selected, r = rec(d), n = diff(start, d) + 1;
+    var head = '<b>Day ' + n + '</b> <span class="muted">· ' + pretty(d) + '</span>';
+    if (d > today()) { el.innerHTML = head + '<br><span class="muted">Not here yet.</span>'; return; }
+    var ok = complete(r);
+    var status = ok ? 'COMPLETE' : (d === today() ? 'IN PROGRESS' : 'MISSED');
+    el.innerHTML = head + '<span class="dstatus' + (ok ? ' ok' : '') + '">' + status + '</span>' +
+      '<div class="dlist">' + TASKS.map(function (t) {
+        return '<button class="dtask' + (isDone(r, t.id) ? ' on' : '') + '" data-id="' + t.id + '">' +
+          '<span class="box">' + CHECK + '</span><span>' + t.title +
+          (t.water ? ' <span class="muted">(' + fmt(r.water) + ' oz)</span>' : '') + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="muted dhint">Tap a task to check or uncheck it for this day.</div>';
+  }
+  $('detail').addEventListener('click', function (e) {
+    var b = e.target.closest('.dtask');
+    if (!b || !selected || selected > today()) return;
+    var d = selected, r = rec(d), id = b.dataset.id;
+    if (id === 'water') {
+      if (r.water >= GOAL) { r.water = 0; r.log = []; }
+      else { r.log.push(Math.round((GOAL - r.water) * 10) / 10); r.water = GOAL; }
+    } else {
+      r.tasks[id] = !r.tasks[id];
+    }
+    days[d] = r;
+    save(KEY_DAYS, days);
+    renderHistory();
+    renderDetail();
   });
 
   // ---------- setup / settings ----------
@@ -404,7 +447,7 @@
     var v = $('setupDate').value; if (!v) return;
     start = v; save(KEY_START, start); show('main');
   });
-  $('toHistory').addEventListener('click', function () { selected = null; $('detail').innerHTML = '<span class="muted">Tap a day to see what you did.</span>'; show('history'); });
+  $('toHistory').addEventListener('click', function () { selected = null; renderDetail(); show('history'); });
   $('toSettings').addEventListener('click', function () { show('settings'); });
   document.querySelectorAll('[data-back]').forEach(function (b) { b.addEventListener('click', function () { show('main'); }); });
   $('saveStart').addEventListener('click', function () {
